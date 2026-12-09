@@ -1,0 +1,3340 @@
+<!doctype html>
+<html lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pattern Studio</title>
+    <meta name="description" content="استودیو طراحی الگوهای هندسی و گره‌چینی بر بستر شبکه با ابزارهای مربع، مثلث، قلم هوشمند و عملیات قرینه‌سازی و ساخت گره" />
+    <meta property="og:title" content="Pattern Studio" />
+    <meta property="og:description" content="استودیو طراحی الگوهای هندسی و گره‌چینی بر بستر شبکه" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root {
+        --bg-sidebar: #1e1e2e;
+        --bg-surface: #252538;
+        --bg-input: #161622;
+        --bg-hover: #2e2e44;
+        --bg-workspace: #12121c;
+        --border-subtle: #313244;
+        --border-strong: #45475a;
+        --text-primary: #e2e8f0;
+        --text-secondary: #a6adc8;
+        --text-muted: #7f849c;
+        --accent: #3b82f6;
+        --accent-soft: rgba(59, 130, 246, 0.16);
+        --accent-hover: #2563eb;
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.14);
+        --success: #10b981;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: var(--bg-workspace);
+        color: var(--text-primary);
+        font-family: Tahoma, "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Root Window Layout: Top Menu Bar + Main Shell */
+      .app-window {
+        display: flex;
+        flex-direction: column;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Desktop Menu Bar */
+      .menubar {
+        height: 46px;
+        min-height: 46px;
+        background-color: #181825;
+        border-bottom: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 14px;
+        gap: 12px;
+        direction: ltr;
+        user-select: none;
+        position: relative;
+        z-index: 60;
+      }
+
+      .menubar-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-credit {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1px;
+        direction: rtl;
+        text-align: right;
+        padding-left: 12px;
+        margin-left: 2px;
+        border-left: 1px solid var(--border-strong);
+        font-family: Tahoma, "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 11.5px;
+        line-height: 1.35;
+        color: #e2e8f0;
+        white-space: nowrap;
+      }
+
+      .brand-credit .credit-designer {
+        font-weight: 700;
+        color: #f8fafc;
+      }
+
+      .brand-credit .credit-class {
+        font-weight: 500;
+        color: #cbd5e1;
+      }
+
+      .active-tool-status {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        direction: rtl;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+
+      .active-tool-status strong {
+        color: #93c5fd;
+        font-weight: 600;
+      }
+
+      .menubar-menus {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        direction: rtl;
+      }
+
+      .menu-wrapper {
+        position: relative;
+      }
+
+      .menu-trigger {
+        height: 28px;
+        padding: 0 11px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background-color 0.12s ease, border-color 0.12s ease;
+      }
+
+      .menu-trigger:hover,
+      .menu-wrapper.open .menu-trigger {
+        background-color: var(--bg-hover);
+        border-color: var(--border-subtle);
+        color: #ffffff;
+      }
+
+      .menu-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 0;
+        min-width: 230px;
+        background-color: #1e1e2e;
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        padding: 5px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+        display: none;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 80;
+      }
+
+      .menu-wrapper.open .menu-dropdown {
+        display: flex;
+      }
+
+      .menu-item {
+        width: 100%;
+        height: 32px;
+        padding: 0 10px;
+        border: none;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: right;
+        transition: background-color 0.1s ease;
+      }
+
+      .menu-item:hover:not(:disabled) {
+        background-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .menu-item:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .menu-item-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+
+      .menu-check {
+        width: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: #60a5fa;
+      }
+
+      .menu-item:hover:not(:disabled) .menu-check,
+      .menu-item:hover:not(:disabled) .menu-shortcut {
+        color: #ffffff;
+      }
+
+      .menu-shortcut {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10.5px;
+        color: var(--text-muted);
+        direction: ltr;
+      }
+
+      .menu-sep {
+        height: 1px;
+        background-color: var(--border-subtle);
+        margin: 4px 6px;
+      }
+
+      .menu-item-danger {
+        color: #fca5a5;
+      }
+
+      .menu-item-danger:hover:not(:disabled) {
+        background-color: var(--danger);
+        color: #ffffff;
+      }
+
+      /* Main App Layout: Left Sidebar (280px) + Right Canvas Workspace */
+      .app-shell {
+        display: flex;
+        flex-direction: row;
+        width: 100vw;
+        height: calc(100vh - 46px);
+        direction: ltr;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 280px;
+        min-width: 280px;
+        max-width: 280px;
+        height: 100%;
+        background-color: var(--bg-sidebar);
+        border-right: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        overflow-x: hidden;
+        direction: rtl;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-strong) transparent;
+      }
+
+      .sidebar::-webkit-scrollbar {
+        width: 6px;
+      }
+      .sidebar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .sidebar::-webkit-scrollbar-thumb {
+        background-color: var(--border-strong);
+        border-radius: 3px;
+      }
+
+      .brand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .brand-mark {
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .brand-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #f8fafc;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+
+      .section {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .section:last-of-type {
+        border-bottom: none;
+      }
+
+      .section-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-secondary);
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .section-meta {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+        direction: ltr;
+      }
+
+      /* Grid Settings Inputs */
+      .grid-inputs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field label {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .field input[type="number"] {
+        width: 100%;
+        height: 34px;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        border-radius: 6px;
+        color: var(--text-primary);
+        padding: 0 8px;
+        font-size: 13px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        direction: ltr;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .field input[type="number"]:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-soft);
+      }
+
+      /* Color Picker Button */
+      .color-picker-btn {
+        position: relative;
+        width: 100%;
+        height: 40px;
+        border-radius: 7px;
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 10px 4px 6px;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+        margin-bottom: 12px;
+      }
+
+      .color-picker-btn:hover {
+        background-color: var(--bg-hover);
+        border-color: #6c7086;
+      }
+
+      .color-picker-btn input[type="color"] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .color-label-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        pointer-events: none;
+      }
+
+      .color-preview-pill {
+        width: 64px;
+        height: 28px;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 600;
+        direction: ltr;
+        pointer-events: none;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+        color: #ffffff;
+      }
+
+      /* Radio Tool Selector */
+      .control-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+        display: block;
+      }
+
+      .radio-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .radio-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .radio-card {
+        position: relative;
+        cursor: pointer;
+      }
+
+      .radio-card input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .radio-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 8px 4px;
+        min-height: 52px;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        border-radius: 6px;
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 600;
+        transition: all 0.15s ease;
+        user-select: none;
+        text-align: center;
+      }
+
+      .radio-tile.compact {
+        min-height: 40px;
+        padding: 6px 4px;
+      }
+
+      .radio-card:hover .radio-tile {
+        background-color: var(--bg-hover);
+        color: var(--text-primary);
+      }
+
+      .radio-card input[type="radio"]:checked + .radio-tile {
+        background-color: var(--accent-soft);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .radio-card input[type="radio"]:focus-visible + .radio-tile {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      /* Checkbox Row */
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        border-radius: 6px;
+        cursor: pointer;
+        user-select: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+
+      .checkbox-row:hover {
+        background-color: var(--bg-hover);
+      }
+
+      .checkbox-row input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .checkbox-text {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .checkbox-main {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .checkbox-hint {
+        font-size: 10.5px;
+        color: var(--text-muted);
+      }
+
+      /* Action Buttons */
+      .btn-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+
+      .btn {
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border-subtle);
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      }
+
+      .btn:hover:not(:disabled) {
+        background-color: var(--bg-hover);
+        border-color: var(--border-strong);
+      }
+
+      .btn:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+
+      .btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-active {
+        background-color: var(--accent-soft);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn-active:hover:not(:disabled) {
+        background-color: rgba(59, 130, 246, 0.25);
+        border-color: var(--accent);
+      }
+
+      .btn-primary {
+        background-color: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .btn-knot {
+        background-color: rgba(16, 185, 129, 0.15);
+        border-color: rgba(16, 185, 129, 0.5);
+        color: #6ee7b7;
+      }
+
+      .btn-knot:hover:not(:disabled) {
+        background-color: rgba(16, 185, 129, 0.25);
+        border-color: #10b981;
+        color: #ffffff;
+      }
+
+      .btn-danger {
+        background-color: var(--danger-soft);
+        border-color: rgba(239, 68, 68, 0.4);
+        color: #fca5a5;
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background-color: rgba(239, 68, 68, 0.25);
+        border-color: var(--danger);
+        color: #ffffff;
+      }
+
+      .stack-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .footer-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .helper-note {
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--text-muted);
+        line-height: 1.5;
+      }
+
+      .subpanel {
+        margin-top: 4px;
+        padding: 10px;
+        background-color: var(--bg-input);
+        border: 1px solid var(--border-subtle);
+        border-radius: 7px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .subpanel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--text-secondary);
+      }
+
+      .pivot-readout {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10.5px;
+        font-weight: 400;
+        color: var(--text-muted);
+        direction: ltr;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .grid-inputs-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+
+      .subpanel .field input[type="number"] {
+        background-color: var(--bg-sidebar);
+        height: 32px;
+      }
+
+      .btn-compact {
+        height: 32px;
+        font-size: 11.5px;
+      }
+
+      /* Right Canvas Workspace */
+      .workspace {
+        flex: 1;
+        height: 100%;
+        background-color: var(--bg-workspace);
+        position: relative;
+        overflow: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-strong) transparent;
+      }
+
+      .canvas-stage {
+        position: relative;
+        display: inline-flex;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        border-radius: 2px;
+        background-color: #ffffff;
+        flex-shrink: 0;
+      }
+
+      canvas {
+        display: block;
+        background-color: #ffffff;
+        cursor: crosshair;
+        touch-action: none;
+      }
+
+      /* Toast Notification */
+      .toast {
+        position: fixed;
+        bottom: 18px;
+        right: 22px;
+        background-color: var(--bg-sidebar);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        border-radius: 7px;
+        padding: 9px 14px;
+        font-size: 12px;
+        direction: rtl;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+        z-index: 50;
+      }
+
+      .toast.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .tri-disabled {
+        opacity: 0.45;
+      }
+
+      /* Custom In-App Snap Confirm Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(10, 10, 18, 0.58);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 16px;
+        direction: rtl;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 340px;
+        background-color: var(--bg-sidebar);
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        padding: 16px;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      }
+
+      .modal-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #f8fafc;
+        margin-bottom: 6px;
+      }
+
+      .modal-desc {
+        font-size: 12px;
+        color: var(--text-secondary);
+        line-height: 1.6;
+        margin-bottom: 12px;
+      }
+
+      .modal-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11.5px;
+        color: var(--text-secondary);
+        margin-bottom: 14px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .modal-check input[type="checkbox"] {
+        width: 15px;
+        height: 15px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .modal-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-window">
+      <!-- Top Menu Bar -->
+      <header class="menubar" aria-label="منوی اصلی Pattern Studio">
+        <div class="menubar-left">
+          <div class="brand-wrap">
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <rect x="1.5" y="1.5" width="5.5" height="5.5" fill="#3b82f6" />
+                <polygon points="9,1.5 14.5,1.5 14.5,7" fill="#60a5fa" />
+                <polygon points="1.5,9 7,14.5 1.5,14.5" fill="#93c5fd" />
+                <rect x="9" y="9" width="5.5" height="5.5" stroke="#64748b" stroke-width="1.2" />
+              </svg>
+            </div>
+            <span class="brand-title">Pattern Studio</span>
+          </div>
+          <div class="brand-credit">
+            <span class="credit-designer">طراح: علی صادقی</span>
+            <span class="credit-class">کلاس استاد فروغی نیا</span>
+          </div>
+          <span class="active-tool-status">
+            <span>·</span>
+            <span>ابزار فعال:</span>
+            <strong id="activeToolLabel">مربع</strong>
+          </span>
+        </div>
+
+        <nav class="menubar-menus" aria-label="منوهای برنامه">
+          <!-- File Menu -->
+          <div class="menu-wrapper" data-menu="file">
+            <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">
+              <span>فایل</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div class="menu-dropdown" role="menu">
+              <button type="button" class="menu-item" id="menuUndoBtn" role="menuitem" disabled>
+                <span class="menu-item-left">
+                  <span class="menu-check"></span>
+                  <span>بازگشت</span>
+                </span>
+                <span class="menu-shortcut">Ctrl+Z</span>
+              </button>
+              <button type="button" class="menu-item menu-item-danger" id="menuClearBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <span class="menu-check"></span>
+                  <span>پاک کردن همه</span>
+                </span>
+              </button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" id="menuSaveBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <span class="menu-check"></span>
+                  <span>ذخیره تصویر (PNG)</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tools Menu -->
+          <div class="menu-wrapper" data-menu="tools">
+            <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">
+              <span>ابزارها</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div class="menu-dropdown" role="menu">
+              <button type="button" class="menu-item" data-tool="square" role="menuitemradio" aria-checked="true">
+                <span class="menu-item-left">
+                  <span class="menu-check">✓</span>
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                    <rect x="2" y="2" width="12" height="12" rx="1" />
+                  </svg>
+                  <span>مربع</span>
+                </span>
+                <span class="menu-shortcut">1</span>
+              </button>
+              <button type="button" class="menu-item" data-tool="triangle" role="menuitemradio" aria-checked="false">
+                <span class="menu-item-left">
+                  <span class="menu-check"></span>
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                    <polygon points="2,2 14,2 2,14" />
+                  </svg>
+                  <span>مثلث</span>
+                </span>
+                <span class="menu-shortcut">2</span>
+              </button>
+              <button type="button" class="menu-item" data-tool="pen" role="menuitemradio" aria-checked="false">
+                <span class="menu-item-left">
+                  <span class="menu-check"></span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 19l7-7 3 3-7 7-3-3z" />
+                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                  </svg>
+                  <span>قلم</span>
+                </span>
+                <span class="menu-shortcut">3</span>
+              </button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" data-tool="select" role="menuitemradio" aria-checked="false">
+                <span class="menu-item-left">
+                  <span class="menu-check"></span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 3H3v2M19 3h2v2M5 21H3v-2M19 21h2v-2M9 3h2M13 3h2M9 21h2M13 21h2M3 9v2M3 13v2M21 9v2M21 13v2" />
+                  </svg>
+                  <span>انتخاب محدوده</span>
+                </span>
+                <span class="menu-shortcut">S</span>
+              </button>
+              <button type="button" class="menu-item" data-tool="pivot" role="menuitemradio" aria-checked="false">
+                <span class="menu-item-left">
+                  <span class="menu-check"></span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="7" />
+                    <line x1="12" y1="2" x2="12" y2="22" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                  </svg>
+                  <span>تعیین مرکز دوران</span>
+                </span>
+                <span class="menu-shortcut">P</span>
+              </button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" id="menuSnapToggle" role="menuitemcheckbox" aria-checked="true">
+                <span class="menu-item-left">
+                  <span class="menu-check" id="menuSnapCheck">✓</span>
+                  <span>چسبیدن به شبکه و ۴۵°</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Geometric Operations Menu -->
+          <div class="menu-wrapper" data-menu="geometry">
+            <button type="button" class="menu-trigger" aria-haspopup="true" aria-expanded="false">
+              <span>عملیات هندسی</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div class="menu-dropdown" role="menu">
+              <button type="button" class="menu-item" id="repeatHBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3" />
+                    <path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" />
+                    <line x1="12" y1="2" x2="12" y2="22" stroke-dasharray="3 3" />
+                  </svg>
+                  <span>تکرار افقی</span>
+                </span>
+              </button>
+              <button type="button" class="menu-item" id="repeatVBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 8V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3" />
+                    <path d="M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" />
+                    <line x1="2" y1="12" x2="22" y2="12" stroke-dasharray="3 3" />
+                  </svg>
+                  <span>تکرار عمودی</span>
+                </span>
+              </button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" id="mirrorHBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="3" x2="12" y2="21" />
+                    <polygon points="3,7 9,12 3,17" fill="currentColor" />
+                    <polygon points="21,7 15,12 21,17" />
+                  </svg>
+                  <span>قرینه افقی</span>
+                </span>
+              </button>
+              <button type="button" class="menu-item" id="mirrorVBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <polygon points="7,3 12,9 17,3" fill="currentColor" />
+                    <polygon points="7,21 12,15 17,21" />
+                  </svg>
+                  <span>قرینه عمودی</span>
+                </span>
+              </button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" id="makeKnotBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                  </svg>
+                  <span>ساخت گره (از محدوده انتخابی)</span>
+                </span>
+              </button>
+              <button type="button" class="menu-item" id="menuRotateRepeatBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+                    <polyline points="21 3 21 8 16 8" />
+                  </svg>
+                  <span>اجرای تکرار دورانی</span>
+                </span>
+              </button>
+              <button type="button" class="menu-item" id="menuResetPivotBtn" role="menuitem">
+                <span class="menu-item-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="7" />
+                    <line x1="12" y1="2" x2="12" y2="22" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                  </svg>
+                  <span>مرکز دوران روی مرکز بوم</span>
+                </span>
+              </button>
+            </div>
+          </nav>
+        </header>
+
+      <div class="app-shell">
+        <!-- Left Sidebar (280px): Settings & Inspector -->
+        <aside class="sidebar" aria-label="تنظیمات Pattern Studio">
+          <!-- 1. Grid Settings -->
+          <section class="section">
+            <div class="section-title">
+              <span>تنظیمات شبکه</span>
+              <span class="section-meta" id="canvasSizeLabel">704 × 616 px</span>
+            </div>
+            <div class="grid-inputs">
+              <div class="field">
+                <label for="rowsInput">ردیف (Rows)</label>
+                <input type="number" id="rowsInput" min="2" max="80" value="14" />
+              </div>
+              <div class="field">
+                <label for="colsInput">ستون (Cols)</label>
+                <input type="number" id="colsInput" min="2" max="80" value="16" />
+              </div>
+              <div class="field">
+                <label for="cellSizeInput">اندازه خانه</label>
+                <input type="number" id="cellSizeInput" min="16" max="120" step="2" value="44" />
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Color & Active Tool Settings -->
+          <section class="section">
+            <div class="section-title">
+              <span>رنگ و تنظیمات ابزار</span>
+            </div>
+
+            <label class="color-picker-btn" id="colorPickerBtn" title="انتخاب رنگ">
+              <span class="color-label-group">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="13.5" cy="6.5" r="0.5" fill="currentColor" />
+                  <circle cx="17.5" cy="10.5" r="0.5" fill="currentColor" />
+                  <circle cx="8.5" cy="7.5" r="0.5" fill="currentColor" />
+                  <circle cx="6.5" cy="12.5" r="0.5" fill="currentColor" />
+                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                </svg>
+                <span>رنگ فعلی</span>
+              </span>
+              <span class="color-preview-pill" id="colorPreviewPill" style="background-color: #2563eb;">#2563EB</span>
+              <input type="color" id="colorInput" value="#2563eb" aria-label="انتخاب رنگ" />
+            </label>
+
+            <div id="triangleDirSection">
+              <span class="control-label">جهت مثلث</span>
+              <div class="radio-grid-4">
+                <label class="radio-card" title="بالا-چپ">
+                  <input type="radio" name="triangleDir" value="tl" checked />
+                  <span class="radio-tile compact">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                      <polygon points="2,2 14,2 2,14" />
+                    </svg>
+                  </span>
+                </label>
+                <label class="radio-card" title="بالا-راست">
+                  <input type="radio" name="triangleDir" value="tr" />
+                  <span class="radio-tile compact">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                      <polygon points="2,2 14,2 14,14" />
+                    </svg>
+                  </span>
+                </label>
+                <label class="radio-card" title="پایین-چپ">
+                  <input type="radio" name="triangleDir" value="bl" />
+                  <span class="radio-tile compact">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                      <polygon points="2,2 2,14 14,14" />
+                    </svg>
+                  </span>
+                </label>
+                <label class="radio-card" title="پایین-راست">
+                  <input type="radio" name="triangleDir" value="br" />
+                  <span class="radio-tile compact">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                      <polygon points="14,2 14,14 2,14" />
+                    </svg>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div id="penWidthSection">
+              <span class="control-label">ضخامت قلم</span>
+              <div class="radio-grid-3" style="margin-bottom: 10px;">
+                <label class="radio-card">
+                  <input type="radio" name="penWidth" value="2" />
+                  <span class="radio-tile compact">
+                    <svg width="24" height="6" viewBox="0 0 24 6">
+                      <line x1="2" y1="3" x2="22" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                    </svg>
+                    <span>نازک</span>
+                  </span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="penWidth" value="4" checked />
+                  <span class="radio-tile compact">
+                    <svg width="24" height="6" viewBox="0 0 24 6">
+                      <line x1="2" y1="3" x2="22" y2="3" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                    </svg>
+                    <span>متوسط</span>
+                  </span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="penWidth" value="8" />
+                  <span class="radio-tile compact">
+                    <svg width="24" height="8" viewBox="0 0 24 8">
+                      <line x1="2" y1="4" x2="22" y2="4" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" />
+                    </svg>
+                    <span>ضخیم</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <label class="checkbox-row" for="snapCheckbox">
+              <input type="checkbox" id="snapCheckbox" checked />
+              <span class="checkbox-text">
+                <span class="checkbox-main">چسبیدن به شبکه و زاویه ۴۵°</span>
+                <span class="checkbox-hint">تایید صاف‌سازی خط هنگام رها کردن قلم</span>
+              </span>
+            </label>
+          </section>
+
+          <!-- 3. Rotational Repeat Settings -->
+          <section class="section">
+            <div class="section-title">
+              <span>تنظیمات تکرار دورانی</span>
+              <span class="pivot-readout" id="pivotReadout">مرکز بوم</span>
+            </div>
+            <div class="stack-actions">
+              <div class="grid-inputs-2">
+                <div class="field">
+                  <label for="rotateAngleInput">زاویه (درجه)</label>
+                  <input type="number" id="rotateAngleInput" min="-360" max="360" step="5" value="45" />
+                </div>
+                <div class="field">
+                  <label for="rotateCountInput">تعداد تکرار</label>
+                  <input type="number" id="rotateCountInput" min="1" max="360" value="7" />
+                </div>
+              </div>
+              <div class="btn-grid-2">
+                <button type="button" class="btn btn-compact" id="pickPivotBtn" title="کلیک روی بوم برای تعیین مرکز دوران">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="7" />
+                    <line x1="12" y1="2" x2="12" y2="22" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                  </svg>
+                  <span>تعیین مرکز</span>
+                </button>
+                <button type="button" class="btn btn-compact" id="resetPivotBtn" title="تنظیم مرکز دوران روی مرکز بوم">
+                  <span>مرکز بوم</span>
+                </button>
+              </div>
+              <button type="button" class="btn btn-primary btn-compact" id="rotateRepeatBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+                  <polyline points="21 3 21 8 16 8" />
+                </svg>
+                <span>اجرای تکرار دورانی</span>
+              </button>
+            </div>
+            <p class="helper-note" id="toolHint">برای پاک کردن خانه، روی آن کلیک راست کنید.</p>
+          </section>
+
+          <!-- 4. Final Actions -->
+          <section class="section">
+            <div class="stack-actions">
+              <div class="footer-row">
+                <button type="button" class="btn" id="undoBtn" disabled title="بازگشت (Ctrl+Z)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 7v6h6" />
+                    <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+                  </svg>
+                  <span>بازگشت</span>
+                </button>
+                <button type="button" class="btn btn-danger" id="clearBtn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                  </svg>
+                  <span>پاک کردن همه</span>
+                </button>
+              </div>
+              <button type="button" class="btn btn-primary" id="saveBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>ذخیره تصویر (PNG)</span>
+              </button>
+            </div>
+          </section>
+        </aside>
+
+      <!-- Right Canvas Area -->
+      <main class="workspace" id="workspace">
+        <div class="canvas-stage">
+          <canvas id="patternCanvas" width="704" height="616"></canvas>
+        </div>
+      </main>
+    </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div
+      class="modal-backdrop"
+      id="snapModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="snapModalTitle"
+    >
+      <div class="modal-card">
+        <div class="modal-title" id="snapModalTitle">اصلاح خودکار خط</div>
+        <p class="modal-desc">
+          آیا خط رسم‌شده به نزدیک‌ترین تقاطع شبکه و زاویه ۴۵ درجه اصلاح شود؟
+        </p>
+        <label class="modal-check" for="autoSnapNoPrompt">
+          <input type="checkbox" id="autoSnapNoPrompt" />
+          <span>در ادامه بدون پرسش خودکار اصلاح کن</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="snapCancelBtn">خیر، آزاد بماند</button>
+          <button type="button" class="btn btn-primary" id="snapConfirmBtn">بله، اصلاح کن</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        // Constants
+        const SUB_RESOLUTION = 2; // Each main cell is divided into 2x2 sub-cells
+        const MAX_HISTORY = 40;
+        const STORAGE_KEY = "pattern_studio_workspace_v1";
+
+        // DOM Elements
+        const canvas = document.getElementById("patternCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const rowsInput = document.getElementById("rowsInput");
+        const colsInput = document.getElementById("colsInput");
+        const cellSizeInput = document.getElementById("cellSizeInput");
+        const canvasSizeLabel = document.getElementById("canvasSizeLabel");
+
+        const colorInput = document.getElementById("colorInput");
+        const colorPreviewPill = document.getElementById("colorPreviewPill");
+
+        const activeToolLabel = document.getElementById("activeToolLabel");
+        const menuWrappers = document.querySelectorAll(".menu-wrapper");
+        const menuToolItems = document.querySelectorAll(".menu-item[data-tool]");
+        const menuUndoBtn = document.getElementById("menuUndoBtn");
+        const menuClearBtn = document.getElementById("menuClearBtn");
+        const menuSaveBtn = document.getElementById("menuSaveBtn");
+        const menuSnapToggle = document.getElementById("menuSnapToggle");
+        const menuSnapCheck = document.getElementById("menuSnapCheck");
+        const menuRotateRepeatBtn = document.getElementById("menuRotateRepeatBtn");
+        const menuResetPivotBtn = document.getElementById("menuResetPivotBtn");
+
+        const triangleDirRadios = document.querySelectorAll('input[name="triangleDir"]');
+        const penWidthRadios = document.querySelectorAll('input[name="penWidth"]');
+        const triangleDirSection = document.getElementById("triangleDirSection");
+        const penWidthSection = document.getElementById("penWidthSection");
+
+        const snapCheckbox = document.getElementById("snapCheckbox");
+
+        const repeatHBtn = document.getElementById("repeatHBtn");
+        const repeatVBtn = document.getElementById("repeatVBtn");
+        const mirrorHBtn = document.getElementById("mirrorHBtn");
+        const mirrorVBtn = document.getElementById("mirrorVBtn");
+        const makeKnotBtn = document.getElementById("makeKnotBtn");
+
+        const rotateAngleInput = document.getElementById("rotateAngleInput");
+        const rotateCountInput = document.getElementById("rotateCountInput");
+        const pickPivotBtn = document.getElementById("pickPivotBtn");
+        const resetPivotBtn = document.getElementById("resetPivotBtn");
+        const rotateRepeatBtn = document.getElementById("rotateRepeatBtn");
+        const pivotReadout = document.getElementById("pivotReadout");
+
+        const undoBtn = document.getElementById("undoBtn");
+        const clearBtn = document.getElementById("clearBtn");
+        const saveBtn = document.getElementById("saveBtn");
+        const toolHint = document.getElementById("toolHint");
+        const toastEl = document.getElementById("toast");
+
+        const snapModal = document.getElementById("snapModal");
+        const snapConfirmBtn = document.getElementById("snapConfirmBtn");
+        const snapCancelBtn = document.getElementById("snapCancelBtn");
+        const autoSnapNoPrompt = document.getElementById("autoSnapNoPrompt");
+
+        // Application State
+        let rows = 14;
+        let cols = 16;
+        let cellSize = 44;
+
+        let currentColor = "#2563eb";
+        let currentTool = "square"; // 'square' | 'triangle' | 'pen' | 'select' | 'pivot'
+        let prevDrawTool = "square";
+        let triangleDir = "tl"; // 'tl' | 'tr' | 'bl' | 'br'
+        let penWidth = 4;
+
+        // Core Data Structures
+        let gridData = createEmptyGrid(rows * SUB_RESOLUTION, cols * SUB_RESOLUTION);
+        let rotatedPolygons = []; // Array of { color, points: [{x, y}] }
+        let penLines = []; // Array of { points: [{x, y}], color, width }
+
+        // Interaction State
+        let isDrawing = false;
+        let activeButton = 0;
+        let lastSubCell = null;
+        let currentPenLine = null;
+        let snapPreviewLine = null;
+        let pendingSnapResolve = null;
+        let skipSnapPrompt = false;
+        let selectionStart = null; // { r, c }
+        let selection = null; // { r0, c0, r1, c1 } in sub-cell coordinates
+        let pivotPoint = null; // null => canvas center, or { x, y }
+        let isDraggingPivot = false;
+        let pivotHoverPoint = null;
+        let hideOverlaysForExport = false;
+
+        // History for Undo
+        const historyStack = [];
+        let toastTimer = null;
+
+        function createEmptyGrid(subRows, subCols) {
+          return Array.from({ length: subRows }, () => Array(subCols).fill(null));
+        }
+
+        function cloneGrid(grid) {
+          return grid.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+        }
+
+        function clonePolygons(polys) {
+          return polys.map((poly) => ({
+            color: poly.color,
+            points: poly.points.map((p) => ({ x: p.x, y: p.y })),
+          }));
+        }
+
+        function cloneLines(lines) {
+          return lines.map((line) => ({
+            color: line.color,
+            width: line.width,
+            points: line.points.map((p) => ({ x: p.x, y: p.y })),
+          }));
+        }
+
+        function syncUndoDisabled() {
+          const disabled = historyStack.length === 0;
+          undoBtn.disabled = disabled;
+          menuUndoBtn.disabled = disabled;
+        }
+
+        function pushHistory() {
+          historyStack.push({
+            rows,
+            cols,
+            cellSize,
+            gridData: cloneGrid(gridData),
+            rotatedPolygons: clonePolygons(rotatedPolygons),
+            penLines: cloneLines(penLines),
+          });
+          if (historyStack.length > MAX_HISTORY) {
+            historyStack.shift();
+          }
+          syncUndoDisabled();
+        }
+
+        function updatePivotReadout() {
+          if (!pivotPoint) {
+            pivotReadout.textContent = "مرکز بوم";
+          } else {
+            pivotReadout.textContent = `(${Math.round(pivotPoint.x)}, ${Math.round(pivotPoint.y)})`;
+          }
+        }
+
+        function saveWorkspaceState() {
+          try {
+            const payload = {
+              rows,
+              cols,
+              cellSize,
+              currentColor,
+              currentTool: currentTool === "select" || currentTool === "pivot" ? prevDrawTool : currentTool,
+              triangleDir,
+              penWidth,
+              snapEnabled: snapCheckbox.checked,
+              rotateAngle: rotateAngleInput.value,
+              rotateCount: rotateCountInput.value,
+              pivotPoint,
+              gridData,
+              rotatedPolygons,
+              penLines,
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          } catch {
+            // Ignore storage quota / private mode errors
+          }
+        }
+
+        function loadWorkspaceState() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const saved = JSON.parse(raw);
+            if (!saved || typeof saved !== "object") return;
+
+            rows = clampInt(saved.rows, 2, 80, rows);
+            cols = clampInt(saved.cols, 2, 80, cols);
+            cellSize = clampInt(saved.cellSize, 16, 120, cellSize);
+
+            rowsInput.value = String(rows);
+            colsInput.value = String(cols);
+            cellSizeInput.value = String(cellSize);
+
+            if (typeof saved.currentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(saved.currentColor)) {
+              currentColor = saved.currentColor;
+              colorInput.value = currentColor;
+            }
+            if (typeof saved.triangleDir === "string" && ["tl", "tr", "bl", "br"].includes(saved.triangleDir)) {
+              triangleDir = saved.triangleDir;
+              triangleDirRadios.forEach((r) => {
+                r.checked = r.value === triangleDir;
+              });
+            }
+            if (typeof saved.penWidth === "number" && [2, 4, 8].includes(saved.penWidth)) {
+              penWidth = saved.penWidth;
+              penWidthRadios.forEach((r) => {
+                r.checked = Number(r.value) === penWidth;
+              });
+            }
+            if (typeof saved.snapEnabled === "boolean") {
+              snapCheckbox.checked = saved.snapEnabled;
+            }
+            if (typeof saved.currentTool === "string" && ["square", "triangle", "pen"].includes(saved.currentTool)) {
+              currentTool = saved.currentTool;
+              prevDrawTool = currentTool;
+            }
+            if (saved.rotateAngle !== undefined) {
+              rotateAngleInput.value = String(saved.rotateAngle);
+            }
+            if (saved.rotateCount !== undefined) {
+              rotateCountInput.value = String(saved.rotateCount);
+            }
+            if (
+              saved.pivotPoint &&
+              typeof saved.pivotPoint.x === "number" &&
+              typeof saved.pivotPoint.y === "number"
+            ) {
+              pivotPoint = { x: saved.pivotPoint.x, y: saved.pivotPoint.y };
+            }
+
+            const expectedRows = getSubRows();
+            const expectedCols = getSubCols();
+            if (
+              Array.isArray(saved.gridData) &&
+              saved.gridData.length === expectedRows &&
+              saved.gridData.every((row) => Array.isArray(row) && row.length === expectedCols)
+            ) {
+              gridData = saved.gridData;
+            } else {
+              gridData = createEmptyGrid(expectedRows, expectedCols);
+            }
+
+            if (Array.isArray(saved.rotatedPolygons)) {
+              rotatedPolygons = saved.rotatedPolygons.filter(
+                (p) => p && Array.isArray(p.points) && p.points.length >= 3 && typeof p.color === "string"
+              );
+            }
+
+            if (Array.isArray(saved.penLines)) {
+              penLines = saved.penLines.filter(
+                (l) => l && Array.isArray(l.points) && typeof l.color === "string" && typeof l.width === "number"
+              );
+            }
+          } catch {
+            // Ignore malformed storage
+          }
+        }
+
+        function undo() {
+          if (historyStack.length === 0) return;
+          const prev = historyStack.pop();
+          rows = prev.rows;
+          cols = prev.cols;
+          cellSize = prev.cellSize;
+          rowsInput.value = String(rows);
+          colsInput.value = String(cols);
+          cellSizeInput.value = String(cellSize);
+          gridData = prev.gridData;
+          rotatedPolygons = prev.rotatedPolygons || [];
+          penLines = prev.penLines;
+          selection = null;
+          updateCanvasDimensions();
+          draw();
+          saveWorkspaceState();
+          syncUndoDisabled();
+        }
+
+        function showToast(message) {
+          toastEl.textContent = message;
+          toastEl.classList.add("visible");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toastEl.classList.remove("visible");
+          }, 2600);
+        }
+
+        function getSubSize() {
+          return cellSize / SUB_RESOLUTION;
+        }
+
+        function getSubRows() {
+          return rows * SUB_RESOLUTION;
+        }
+
+        function getSubCols() {
+          return cols * SUB_RESOLUTION;
+        }
+
+        function updateCanvasDimensions() {
+          canvas.width = cols * cellSize;
+          canvas.height = rows * cellSize;
+          canvasSizeLabel.textContent = `${canvas.width} × ${canvas.height} px`;
+        }
+
+        function clampInt(val, min, max, fallback) {
+          const parsed = parseInt(val, 10);
+          if (Number.isNaN(parsed)) return fallback;
+          return Math.max(min, Math.min(max, parsed));
+        }
+
+        function handleGridResize() {
+          const newRows = clampInt(rowsInput.value, 2, 80, rows);
+          const newCols = clampInt(colsInput.value, 2, 80, cols);
+          const newCellSize = clampInt(cellSizeInput.value, 16, 120, cellSize);
+
+          if (newRows === rows && newCols === cols && newCellSize === cellSize) {
+            rowsInput.value = String(rows);
+            colsInput.value = String(cols);
+            cellSizeInput.value = String(cellSize);
+            return;
+          }
+
+          pushHistory();
+
+          const oldSubRows = getSubRows();
+          const oldSubCols = getSubCols();
+          const scale = newCellSize / cellSize;
+
+          const nextSubRows = newRows * SUB_RESOLUTION;
+          const nextSubCols = newCols * SUB_RESOLUTION;
+          const nextGrid = createEmptyGrid(nextSubRows, nextSubCols);
+
+          const copyRows = Math.min(oldSubRows, nextSubRows);
+          const copyCols = Math.min(oldSubCols, nextSubCols);
+          for (let r = 0; r < copyRows; r++) {
+            for (let c = 0; c < copyCols; c++) {
+              if (gridData[r][c]) {
+                nextGrid[r][c] = { ...gridData[r][c] };
+              }
+            }
+          }
+
+          if (scale !== 1) {
+            penLines = penLines.map((line) => ({
+              color: line.color,
+              width: line.width,
+              points: line.points.map((p) => ({
+                x: p.x * scale,
+                y: p.y * scale,
+              })),
+            }));
+            rotatedPolygons = rotatedPolygons.map((poly) => ({
+              color: poly.color,
+              points: poly.points.map((p) => ({
+                x: p.x * scale,
+                y: p.y * scale,
+              })),
+            }));
+            if (pivotPoint) {
+              pivotPoint = { x: pivotPoint.x * scale, y: pivotPoint.y * scale };
+              updatePivotReadout();
+            }
+          }
+
+          rows = newRows;
+          cols = newCols;
+          cellSize = newCellSize;
+          rowsInput.value = String(rows);
+          colsInput.value = String(cols);
+          cellSizeInput.value = String(cellSize);
+
+          gridData = nextGrid;
+          selection = null;
+          updateCanvasDimensions();
+          draw();
+          saveWorkspaceState();
+        }
+
+        // Coordinate Helpers
+        function getCanvasPoint(e) {
+          const rect = canvas.getBoundingClientRect();
+          const scaleX = canvas.width / rect.width;
+          const scaleY = canvas.height / rect.height;
+          const x = Math.max(0, Math.min(canvas.width, (e.clientX - rect.left) * scaleX));
+          const y = Math.max(0, Math.min(canvas.height, (e.clientY - rect.top) * scaleY));
+          return { x, y };
+        }
+
+        function pointToSubCell(x, y) {
+          const subSize = getSubSize();
+          const c = Math.max(0, Math.min(getSubCols() - 1, Math.floor(x / subSize)));
+          const r = Math.max(0, Math.min(getSubRows() - 1, Math.floor(y / subSize)));
+          return { r, c };
+        }
+
+        function getPivotTargetPoint(pt) {
+          if (!snapCheckbox.checked) {
+            return { x: pt.x, y: pt.y };
+          }
+          const subSize = getSubSize();
+          return {
+            x: Math.max(0, Math.min(canvas.width, Math.round(pt.x / subSize) * subSize)),
+            y: Math.max(0, Math.min(canvas.height, Math.round(pt.y / subSize) * subSize)),
+          };
+        }
+
+        // Paint a single sub-cell or erase it
+        function applyCellAt(r, c, erase = false) {
+          if (r < 0 || r >= getSubRows() || c < 0 || c >= getSubCols()) return;
+          if (erase) {
+            gridData[r][c] = null;
+            return;
+          }
+          if (currentTool === "square") {
+            gridData[r][c] = { type: "square", color: currentColor };
+          } else if (currentTool === "triangle") {
+            gridData[r][c] = { type: "triangle", color: currentColor, dir: triangleDir };
+          }
+        }
+
+        // Interpolate sub-cells when dragging fast
+        function applyCellsBetween(from, to, erase = false) {
+          let r0 = from.r;
+          let c0 = from.c;
+          const r1 = to.r;
+          const c1 = to.c;
+          const dr = Math.abs(r1 - r0);
+          const dc = Math.abs(c1 - c0);
+          const sr = r0 < r1 ? 1 : -1;
+          const sc = c0 < c1 ? 1 : -1;
+          let err = dc - dr;
+
+          while (true) {
+            applyCellAt(r0, c0, erase);
+            if (r0 === r1 && c0 === c1) break;
+            const e2 = 2 * err;
+            if (e2 > -dr) {
+              err -= dr;
+              c0 += sc;
+            }
+            if (e2 < dc) {
+              err += dc;
+              r0 += sr;
+            }
+          }
+        }
+
+        // Snap start & end points to sub-grid intersections and nearest 45-degree angle
+        function snapLinePoints(points) {
+          if (!points || points.length < 2) return points;
+          const subSize = getSubSize();
+          const start = points[0];
+          const end = points[points.length - 1];
+
+          // 1. Round start and end to nearest sub-grid intersection
+          const sx = Math.round(start.x / subSize) * subSize;
+          const sy = Math.round(start.y / subSize) * subSize;
+          const ex = Math.round(end.x / subSize) * subSize;
+          const ey = Math.round(end.y / subSize) * subSize;
+
+          // Determine direction vector (fallback to raw endpoints if rounded to same point)
+          let dx = ex - sx;
+          let dy = ey - sy;
+          if (dx === 0 && dy === 0) {
+            dx = end.x - start.x;
+            dy = end.y - start.y;
+          }
+          if (Math.hypot(dx, dy) < 1) {
+            return [{ x: sx, y: sy }];
+          }
+
+          // 2. Angle between points snapped to nearest 45 degrees (PI / 4)
+          const rawAngle = Math.atan2(dy, dx);
+          const snappedAngle = Math.round(rawAngle / (Math.PI / 4)) * (Math.PI / 4);
+
+          // Unit grid step components in {-1, 0, 1}
+          const ux = Math.round(Math.cos(snappedAngle));
+          const uy = Math.round(Math.sin(snappedAngle));
+
+          // Project length onto snapped direction and quantize to sub-grid intersections
+          const normSq = ux * ux + uy * uy;
+          const steps = Math.max(1, Math.round((dx * ux + dy * uy) / (subSize * normSq)));
+
+          let newEx = sx + steps * ux * subSize;
+          let newEy = sy + steps * uy * subSize;
+
+          // Clamp inside canvas while maintaining 45-deg slope if hitting boundary
+          if (newEx < 0 || newEx > canvas.width || newEy < 0 || newEy > canvas.height) {
+            let maxSteps = steps;
+            if (ux > 0) maxSteps = Math.min(maxSteps, Math.floor((canvas.width - sx) / subSize));
+            if (ux < 0) maxSteps = Math.min(maxSteps, Math.floor(sx / subSize));
+            if (uy > 0) maxSteps = Math.min(maxSteps, Math.floor((canvas.height - sy) / subSize));
+            if (uy < 0) maxSteps = Math.min(maxSteps, Math.floor(sy / subSize));
+            maxSteps = Math.max(0, maxSteps);
+            newEx = sx + maxSteps * ux * subSize;
+            newEy = sy + maxSteps * uy * subSize;
+          }
+
+          // 3. Return straight line (all intermediate points removed)
+          return [
+            { x: sx, y: sy },
+            { x: newEx, y: newEy },
+          ];
+        }
+
+        // Segment Clipping (Liang-Barsky) against [xmin, ymin, xmax, ymax]
+        function clipSegmentToRect(p0, p1, xmin, ymin, xmax, ymax) {
+          const dx = p1.x - p0.x;
+          const dy = p1.y - p0.y;
+          let t0 = 0;
+          let t1 = 1;
+
+          const checks = [
+            [-dx, p0.x - xmin],
+            [dx, xmax - p0.x],
+            [-dy, p0.y - ymin],
+            [dy, ymax - p0.y],
+          ];
+
+          for (const [p, q] of checks) {
+            if (p === 0) {
+              if (q < 0) return null;
+            } else {
+              const r = q / p;
+              if (p < 0) {
+                if (r > t1) return null;
+                if (r > t0) t0 = r;
+              } else {
+                if (r < t0) return null;
+                if (r < t1) t1 = r;
+              }
+            }
+          }
+
+          return [
+            { x: p0.x + t0 * dx, y: p0.y + t0 * dy },
+            { x: p0.x + t1 * dx, y: p0.y + t1 * dy },
+          ];
+        }
+
+        // Clip a polyline into 0..N sub-polylines inside [xmin, ymin, xmax, ymax]
+        function clipPolylineToRect(line, xmin, ymin, xmax, ymax) {
+          const pts = line.points;
+          if (pts.length === 0) return [];
+          if (pts.length === 1) {
+            const p = pts[0];
+            if (p.x >= xmin && p.x <= xmax && p.y >= ymin && p.y <= ymax) {
+              return [{ color: line.color, width: line.width, points: [{ x: p.x, y: p.y }] }];
+            }
+            return [];
+          }
+
+          const result = [];
+          let currentPts = [];
+
+          for (let i = 0; i < pts.length - 1; i++) {
+            const clipped = clipSegmentToRect(pts[i], pts[i + 1], xmin, ymin, xmax, ymax);
+            if (clipped) {
+              const [a, b] = clipped;
+              if (currentPts.length === 0) {
+                currentPts.push(a, b);
+              } else {
+                const last = currentPts[currentPts.length - 1];
+                if (Math.hypot(last.x - a.x, last.y - a.y) < 0.01) {
+                  currentPts.push(b);
+                } else {
+                  result.push({ color: line.color, width: line.width, points: currentPts });
+                  currentPts = [a, b];
+                }
+              }
+            } else if (currentPts.length > 0) {
+              result.push({ color: line.color, width: line.width, points: currentPts });
+              currentPts = [];
+            }
+          }
+
+          if (currentPts.length > 0) {
+            result.push({ color: line.color, width: line.width, points: currentPts });
+          }
+          return result;
+        }
+
+        // Sutherland-Hodgman Polygon Clipping against [xmin, ymin, xmax, ymax]
+        function clipPolygonToRect(poly, xmin, ymin, xmax, ymax) {
+          let output = poly.points.map((p) => ({ x: p.x, y: p.y }));
+          const edges = [
+            {
+              inside: (p) => p.x >= xmin,
+              intersect: (a, b) => ({ x: xmin, y: a.y + ((b.y - a.y) * (xmin - a.x)) / (b.x - a.x) }),
+            },
+            {
+              inside: (p) => p.x <= xmax,
+              intersect: (a, b) => ({ x: xmax, y: a.y + ((b.y - a.y) * (xmax - a.x)) / (b.x - a.x) }),
+            },
+            {
+              inside: (p) => p.y >= ymin,
+              intersect: (a, b) => ({ x: a.x + ((b.x - a.x) * (ymin - a.y)) / (b.y - a.y), y: ymin }),
+            },
+            {
+              inside: (p) => p.y <= ymax,
+              intersect: (a, b) => ({ x: a.x + ((b.x - a.x) * (ymax - a.y)) / (b.y - a.y), y: ymax }),
+            },
+          ];
+
+          for (const edge of edges) {
+            const input = output;
+            output = [];
+            if (input.length === 0) break;
+            let s = input[input.length - 1];
+            for (const e of input) {
+              if (edge.inside(e)) {
+                if (!edge.inside(s)) output.push(edge.intersect(s, e));
+                output.push(e);
+              } else if (edge.inside(s)) {
+                output.push(edge.intersect(s, e));
+              }
+              s = e;
+            }
+          }
+
+          if (output.length < 3) return null;
+          return { color: poly.color, points: output };
+        }
+
+        function cellToPoints(r, c, cell, subSize) {
+          const x = c * subSize;
+          const y = r * subSize;
+          if (cell.type === "square") {
+            return [
+              { x, y },
+              { x: x + subSize, y },
+              { x: x + subSize, y: y + subSize },
+              { x, y: y + subSize },
+            ];
+          }
+          if (cell.dir === "tl") {
+            return [
+              { x, y },
+              { x: x + subSize, y },
+              { x, y: y + subSize },
+            ];
+          }
+          if (cell.dir === "tr") {
+            return [
+              { x, y },
+              { x: x + subSize, y },
+              { x: x + subSize, y: y + subSize },
+            ];
+          }
+          if (cell.dir === "bl") {
+            return [
+              { x, y },
+              { x, y: y + subSize },
+              { x: x + subSize, y: y + subSize },
+            ];
+          }
+          return [
+            { x: x + subSize, y },
+            { x: x + subSize, y: y + subSize },
+            { x, y: y + subSize },
+          ];
+        }
+
+        function rotatePoint(p, px, py, cos, sin) {
+          const dx = p.x - px;
+          const dy = p.y - py;
+          return {
+            x: px + dx * cos - dy * sin,
+            y: py + dx * sin + dy * cos,
+          };
+        }
+
+        function rotateTriangleDir90(dir, quarterTurnsCW) {
+          const order = ["tl", "tr", "br", "bl"];
+          const idx = order.indexOf(dir);
+          if (idx === -1) return dir;
+          return order[((idx + quarterTurnsCW) % 4 + 4) % 4];
+        }
+
+        function mirrorTriangleDir(dir, axis) {
+          if (!dir) return dir;
+          if (axis === "h") {
+            if (dir === "tl") return "tr";
+            if (dir === "tr") return "tl";
+            if (dir === "bl") return "br";
+            if (dir === "br") return "bl";
+          } else {
+            if (dir === "tl") return "bl";
+            if (dir === "bl") return "tl";
+            if (dir === "tr") return "br";
+            if (dir === "br") return "tr";
+          }
+          return dir;
+        }
+
+        function mirrorCell(cell, axis) {
+          if (!cell) return null;
+          if (cell.type === "triangle") {
+            return {
+              type: "triangle",
+              color: cell.color,
+              dir: mirrorTriangleDir(cell.dir, axis),
+            };
+          }
+          return { ...cell };
+        }
+
+        // Geometric Operations
+        function repeatHorizontal() {
+          const subRows = getSubRows();
+          const subCols = getSubCols();
+          const halfCols = Math.floor(subCols / 2);
+          const halfWidth = (cols * cellSize) / 2;
+
+          let leftHas = false;
+          let rightHas = false;
+          for (let r = 0; r < subRows; r++) {
+            for (let c = 0; c < halfCols; c++) {
+              if (gridData[r][c]) leftHas = true;
+              if (gridData[r][c + halfCols]) rightHas = true;
+            }
+          }
+
+          const leftClipped = [];
+          const rightClipped = [];
+          for (const line of penLines) {
+            leftClipped.push(...clipPolylineToRect(line, 0, 0, halfWidth, canvas.height));
+            rightClipped.push(...clipPolylineToRect(line, halfWidth, 0, canvas.width, canvas.height));
+          }
+          const leftPolys = [];
+          const rightPolys = [];
+          for (const poly of rotatedPolygons) {
+            const lp = clipPolygonToRect(poly, 0, 0, halfWidth, canvas.height);
+            const rp = clipPolygonToRect(poly, halfWidth, 0, canvas.width, canvas.height);
+            if (lp) leftPolys.push(lp);
+            if (rp) rightPolys.push(rp);
+          }
+          if (leftClipped.length > 0 || leftPolys.length > 0) leftHas = true;
+          if (rightClipped.length > 0 || rightPolys.length > 0) rightHas = true;
+
+          if (!leftHas && !rightHas) {
+            showToast("بوم خالی است.");
+            return;
+          }
+
+          pushHistory();
+
+          if (!leftHas && rightHas) {
+            for (let r = 0; r < subRows; r++) {
+              for (let c = 0; c < halfCols; c++) {
+                gridData[r][c] = gridData[r][c + halfCols] ? { ...gridData[r][c + halfCols] } : null;
+              }
+            }
+            const copiedLeft = rightClipped.map((line) => ({
+              color: line.color,
+              width: line.width,
+              points: line.points.map((p) => ({ x: p.x - halfWidth, y: p.y })),
+            }));
+            const copiedLeftPolys = rightPolys.map((poly) => ({
+              color: poly.color,
+              points: poly.points.map((p) => ({ x: p.x - halfWidth, y: p.y })),
+            }));
+            penLines = [...copiedLeft, ...rightClipped];
+            rotatedPolygons = [...copiedLeftPolys, ...rightPolys];
+          } else {
+            for (let r = 0; r < subRows; r++) {
+              for (let c = 0; c < halfCols; c++) {
+                gridData[r][c + halfCols] = gridData[r][c] ? { ...gridData[r][c] } : null;
+              }
+            }
+            const copiedRight = leftClipped.map((line) => ({
+              color: line.color,
+              width: line.width,
+              points: line.points.map((p) => ({ x: p.x + halfWidth, y: p.y })),
+            }));
+            const copiedRightPolys = leftPolys.map((poly) => ({
+              color: poly.color,
+              points: poly.points.map((p) => ({ x: p.x + halfWidth, y: p.y })),
+            }));
+            penLines = [...leftClipped, ...copiedRight];
+            rotatedPolygons = [...leftPolys, ...copiedRightPolys];
+          }
+
+          draw();
+          saveWorkspaceState();
+          showToast("تکرار افقی انجام شد.");
+        }
+
+        function repeatVertical() {
+          const subRows = getSubRows();
+          const subCols = getSubCols();
+          const halfRows = Math.floor(subRows / 2);
+          const halfHeight = (rows * cellSize) / 2;
+
+          let topHas = false;
+          let bottomHas = false;
+          for (let r = 0; r < halfRows; r++) {
+            for (let c = 0; c < subCols; c++) {
+              if (gridData[r][c]) topHas = true;
+              if (gridData[r + halfRows][c]) bottomHas = true;
+            }
+          }
+
+          const topClipped = [];
+          const bottomClipped = [];
+          for (const line of penLines) {
+            topClipped.push(...clipPolylineToRect(line, 0, 0, canvas.width, halfHeight));
+            bottomClipped.push(...clipPolylineToRect(line, 0, halfHeight, canvas.width, canvas.height));
+          }
+          const topPolys = [];
+          const bottomPolys = [];
+          for (const poly of rotatedPolygons) {
+            const tp = clipPolygonToRect(poly, 0, 0, canvas.width, halfHeight);
+            const bp = clipPolygonToRect(poly, 0, halfHeight, canvas.width, canvas.height);
+            if (tp) topPolys.push(tp);
+            if (bp) bottomPolys.push(bp);
+          }
+          if (topClipped.length > 0 || topPolys.length > 0) topHas = true;
+          if (bottomClipped.length > 0 || bottomPolys.length > 0) bottomHas = true;
+
+          if (!topHas && !bottomHas) {
+            showToast("بوم خالی است.");
+            return;
+          }
+
+          pushHistory();
+
+          if (!topHas && bottomHas) {
+            for (let r = 0; r < halfRows; r++) {
+              for (let c = 0; c < subCols; c++) {
+                gridData[r][c] = gridData[r + halfRows][c] ? { ...gridData[r + halfRows][c] } : null;
+              }
+            }
+            const copiedTop = bottomClipped.map((line) => ({
+              color: line.color,
+              width: line.width,
+              points: line.points.map((p) => ({ x: p.x, y: p.y - halfHeight })),
+            }));
+            const copiedTopPolys = bottomPolys.map((poly) => ({
+              color: poly.color,
+              points: poly.points.map((p) => ({ x: p.x, y: p.y - halfHeight })),
+            }));
+            penLines = [...copiedTop, ...bottomClipped];
+            rotatedPolygons = [...copiedTopPolys, ...bottomPolys];
+          } else {
+            for (let r = 0; r < halfRows; r++) {
+              for (let c = 0; c < subCols; c++) {
+                gridData[r + halfRows][c] = gridData[r][c] ? { ...gridData[r][c] } : null;
+              }
+            }
+            const copiedBottom = topClipped.map((line) => ({
+              color: line.color,
+              width: line.width,
+              points: line.points.map((p) => ({ x: p.x, y: p.y + halfHeight })),
+            }));
+            const copiedBottomPolys = topPolys.map((poly) => ({
+              color: poly.color,
+              points: poly.points.map((p) => ({ x: p.x, y: p.y + halfHeight })),
+            }));
+            penLines = [...topClipped, ...copiedBottom];
+            rotatedPolygons = [...topPolys, ...copiedBottomPolys];
+          }
+
+          draw();
+          saveWorkspaceState();
+          showToast("تکرار عمودی انجام شد.");
+        }
+
+        function serializeLine(line) {
+          return `${line.color}|${line.width}|${line.points
+            .map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)
+            .join(";")}`;
+        }
+
+        function serializePolygon(poly) {
+          return `${poly.color}|${poly.points
+            .map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)
+            .join(";")}`;
+        }
+
+        function mirrorHorizontal() {
+          pushHistory();
+          const subRows = getSubRows();
+          const subCols = getSubCols();
+          const halfCols = Math.floor(subCols / 2);
+          const w = canvas.width;
+
+          let leftHasContent = false;
+          let rightHasContent = false;
+          for (let r = 0; r < subRows; r++) {
+            for (let c = 0; c < halfCols; c++) {
+              if (gridData[r][c]) leftHasContent = true;
+              if (gridData[r][subCols - 1 - c]) rightHasContent = true;
+            }
+          }
+
+          const oldGrid = cloneGrid(gridData);
+          if (leftHasContent && !rightHasContent) {
+            for (let r = 0; r < subRows; r++) {
+              for (let c = 0; c < halfCols; c++) {
+                gridData[r][subCols - 1 - c] = mirrorCell(oldGrid[r][c], "h");
+              }
+            }
+          } else if (rightHasContent && !leftHasContent) {
+            for (let r = 0; r < subRows; r++) {
+              for (let c = 0; c < halfCols; c++) {
+                gridData[r][c] = mirrorCell(oldGrid[r][subCols - 1 - c], "h");
+              }
+            }
+          } else {
+            for (let r = 0; r < subRows; r++) {
+              for (let c = 0; c < subCols; c++) {
+                if (oldGrid[r][c] && !gridData[r][subCols - 1 - c]) {
+                  gridData[r][subCols - 1 - c] = mirrorCell(oldGrid[r][c], "h");
+                }
+              }
+            }
+          }
+
+          const seen = new Set(penLines.map(serializeLine));
+          const mirroredLines = [];
+          for (const line of penLines) {
+            const mLine = {
+              color: line.color,
+              width: line.width,
+              points: line.points.map((p) => ({ x: w - p.x, y: p.y })),
+            };
+            const key = serializeLine(mLine);
+            if (!seen.has(key)) {
+              seen.add(key);
+              mirroredLines.push(mLine);
+            }
+          }
+          penLines = [...penLines, ...mirroredLines];
+
+          const seenPolys = new Set(rotatedPolygons.map(serializePolygon));
+          const mirroredPolys = [];
+          for (const poly of rotatedPolygons) {
+            const mPoly = {
+              color: poly.color,
+              points: poly.points.map((p) => ({ x: w - p.x, y: p.y })),
+            };
+            const key = serializePolygon(mPoly);
+            if (!seenPolys.has(key)) {
+              seenPolys.add(key);
+              mirroredPolys.push(mPoly);
+            }
+          }
+          rotatedPolygons = [...rotatedPolygons, ...mirroredPolys];
+
+          draw();
+          saveWorkspaceState();
+          showToast("قرینه افقی اعمال شد.");
+        }
+
+        function mirrorVertical() {
+          pushHistory();
+          const subRows = getSubRows();
+          const subCols = getSubCols();
+          const halfRows = Math.floor(subRows / 2);
+          const h = canvas.height;
+
+          let topHasContent = false;
+          let bottomHasContent = false;
+          for (let r = 0; r < halfRows; r++) {
+            for (let c = 0; c < subCols; c++) {
+              if (gridData[r][c]) topHasContent = true;
+              if (gridData[subRows - 1 - r][c]) bottomHasContent = true;
+            }
+          }
+
+          const oldGrid = cloneGrid(gridData);
+          if (topHasContent && !bottomHasContent) {
+            for (let r = 0; r < halfRows; r++) {
+              for (let c = 0; c < subCols; c++) {
+                gridData[subRows - 1 - r][c] = mirrorCell(oldGrid[r][c], "v");
+              }
+            }
+          } else if (bottomHasContent && !topHasContent) {
+            for (let r = 0; r < halfRows; r++) {
+              for (let c = 0; c < subCols; c++) {
+                gridData[r][c] = mirrorCell(oldGrid[subRows - 1 - r][c], "v");
+              }
+            }
+          } else {
+            for (let r = 0; r < subRows; r++) {
+              for (let c = 0; c < subCols; c++) {
+                if (oldGrid[r][c] && !gridData[subRows - 1 - r][c]) {
+                  gridData[subRows - 1 - r][c] = mirrorCell(oldGrid[r][c], "v");
+                }
+              }
+            }
+          }
+
+          const seen = new Set(penLines.map(serializeLine));
+          const mirroredLines = [];
+          for (const line of penLines) {
+            const mLine = {
+              color: line.color,
+              width: line.width,
+              points: line.points.map((p) => ({ x: p.x, y: h - p.y })),
+            };
+            const key = serializeLine(mLine);
+            if (!seen.has(key)) {
+              seen.add(key);
+              mirroredLines.push(mLine);
+            }
+          }
+          penLines = [...penLines, ...mirroredLines];
+
+          const seenPolys = new Set(rotatedPolygons.map(serializePolygon));
+          const mirroredPolys = [];
+          for (const poly of rotatedPolygons) {
+            const mPoly = {
+              color: poly.color,
+              points: poly.points.map((p) => ({ x: p.x, y: h - p.y })),
+            };
+            const key = serializePolygon(mPoly);
+            if (!seenPolys.has(key)) {
+              seenPolys.add(key);
+              mirroredPolys.push(mPoly);
+            }
+          }
+          rotatedPolygons = [...rotatedPolygons, ...mirroredPolys];
+
+          draw();
+          saveWorkspaceState();
+          showToast("قرینه عمودی اعمال شد.");
+        }
+
+        function rotateRepeat() {
+          const rawAngle = parseFloat(rotateAngleInput.value);
+          const angleDeg = Number.isFinite(rawAngle) ? rawAngle : 45;
+          const count = clampInt(rotateCountInput.value, 1, 360, 7);
+          rotateCountInput.value = String(count);
+
+          if (Math.abs(angleDeg) < 1e-6) {
+            showToast("زاویه دوران نمی‌تواند صفر باشد.");
+            return;
+          }
+
+          const px = pivotPoint ? pivotPoint.x : canvas.width / 2;
+          const py = pivotPoint ? pivotPoint.y : canvas.height / 2;
+          const subSize = getSubSize();
+          const subRows = getSubRows();
+          const subCols = getSubCols();
+
+          // Collect source items (inside selection if active, otherwise whole canvas)
+          const srcCells = [];
+          let srcLines = [];
+          let srcPolys = [];
+
+          if (selection) {
+            const { r0, c0, r1, c1 } = selection;
+            for (let r = r0; r <= r1; r++) {
+              for (let c = c0; c <= c1; c++) {
+                if (gridData[r][c]) {
+                  srcCells.push({ r, c, cell: { ...gridData[r][c] } });
+                }
+              }
+            }
+            const selX = c0 * subSize;
+            const selY = r0 * subSize;
+            const selX2 = (c1 + 1) * subSize;
+            const selY2 = (r1 + 1) * subSize;
+            for (const line of penLines) {
+              srcLines.push(...clipPolylineToRect(line, selX, selY, selX2, selY2));
+            }
+            for (const poly of rotatedPolygons) {
+              const cp = clipPolygonToRect(poly, selX, selY, selX2, selY2);
+              if (cp) srcPolys.push(cp);
+            }
+          } else {
+            for (let r = 0; r < subRows; r++) {
+              for (let c = 0; c < subCols; c++) {
+                if (gridData[r][c]) {
+                  srcCells.push({ r, c, cell: { ...gridData[r][c] } });
+                }
+              }
+            }
+            srcLines = cloneLines(penLines);
+            srcPolys = clonePolygons(rotatedPolygons);
+          }
+
+          if (srcCells.length === 0 && srcLines.length === 0 && srcPolys.length === 0) {
+            showToast("ابتدا شکلی روی بوم (یا محدوده انتخابی) بکشید.");
+            return;
+          }
+
+          pushHistory();
+
+          const seenLines = new Set(penLines.map(serializeLine));
+          const seenPolys = new Set(rotatedPolygons.map(serializePolygon));
+
+          for (let k = 1; k <= count; k++) {
+            const deg = k * angleDeg;
+            const mod360 = ((deg % 360) + 360) % 360;
+            if (mod360 < 1e-4 || Math.abs(mod360 - 360) < 1e-4) {
+              continue; // Avoid exact duplicate on top of original 0 deg
+            }
+
+            const rad = (deg * Math.PI) / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+
+            // Rotate penLines
+            for (const line of srcLines) {
+              const rLine = {
+                color: line.color,
+                width: line.width,
+                points: line.points.map((p) => rotatePoint(p, px, py, cos, sin)),
+              };
+              const clipped = clipPolylineToRect(rLine, 0, 0, canvas.width, canvas.height);
+              for (const piece of clipped) {
+                const key = serializeLine(piece);
+                if (!seenLines.has(key)) {
+                  seenLines.add(key);
+                  penLines.push(piece);
+                }
+              }
+            }
+
+            // Rotate existing rotatedPolygons
+            for (const poly of srcPolys) {
+              const rPoly = {
+                color: poly.color,
+                points: poly.points.map((p) => rotatePoint(p, px, py, cos, sin)),
+              };
+              const clipped = clipPolygonToRect(rPoly, 0, 0, canvas.width, canvas.height);
+              if (clipped) {
+                const key = serializePolygon(clipped);
+                if (!seenPolys.has(key)) {
+                  seenPolys.add(key);
+                  rotatedPolygons.push(clipped);
+                }
+              }
+            }
+
+            // Rotate grid cells (grid-aligned if 90-deg multiple & aligned, else exact polygon)
+            const mod90 = ((deg % 90) + 90) % 90;
+            const isRightAngle = mod90 < 1e-4 || Math.abs(mod90 - 90) < 1e-4;
+            const quarterTurns = Math.round(deg / 90);
+
+            for (const item of srcCells) {
+              const cx = (item.c + 0.5) * subSize;
+              const cy = (item.r + 0.5) * subSize;
+              const rc = rotatePoint({ x: cx, y: cy }, px, py, cos, sin);
+
+              if (isRightAngle) {
+                const targetC = Math.round(rc.x / subSize - 0.5);
+                const targetR = Math.round(rc.y / subSize - 0.5);
+                const alignedX = Math.abs(rc.x / subSize - 0.5 - targetC) < 1e-3;
+                const alignedY = Math.abs(rc.y / subSize - 0.5 - targetR) < 1e-3;
+                if (alignedX && alignedY) {
+                  if (targetR >= 0 && targetR < subRows && targetC >= 0 && targetC < subCols) {
+                    if (item.cell.type === "triangle") {
+                      gridData[targetR][targetC] = {
+                        type: "triangle",
+                        color: item.cell.color,
+                        dir: rotateTriangleDir90(item.cell.dir, quarterTurns),
+                      };
+                    } else {
+                      gridData[targetR][targetC] = { ...item.cell };
+                    }
+                  }
+                  continue;
+                }
+              }
+
+              const pts = cellToPoints(item.r, item.c, item.cell, subSize).map((p) =>
+                rotatePoint(p, px, py, cos, sin)
+              );
+              const clipped = clipPolygonToRect(
+                { color: item.cell.color, points: pts },
+                0,
+                0,
+                canvas.width,
+                canvas.height
+              );
+              if (clipped) {
+                const key = serializePolygon(clipped);
+                if (!seenPolys.has(key)) {
+                  seenPolys.add(key);
+                  rotatedPolygons.push(clipped);
+                }
+              }
+            }
+          }
+
+          if (currentTool === "pivot") {
+            setActiveTool(prevDrawTool);
+          }
+          draw();
+          saveWorkspaceState();
+          showToast(`تکرار دورانی (${count} مرحله با زاویه ${angleDeg}°) انجام شد.`);
+        }
+
+        function makeKnot() {
+          if (!selection) {
+            showToast("ابتدا با ابزار انتخاب محدوده، یک کادر روی بوم بکشید.");
+            return;
+          }
+
+          const subSize = getSubSize();
+          const subRows = getSubRows();
+          const subCols = getSubCols();
+
+          const { r0, c0, r1, c1 } = selection;
+          const tileRows = r1 - r0 + 1;
+          const tileCols = c1 - c0 + 1;
+
+          // Extract grid tile
+          let hasTileContent = false;
+          const tileGrid = [];
+          for (let tr = 0; tr < tileRows; tr++) {
+            const rowArr = [];
+            for (let tc = 0; tc < tileCols; tc++) {
+              const cell = gridData[r0 + tr][c0 + tc];
+              if (cell) hasTileContent = true;
+              rowArr.push(cell ? { ...cell } : null);
+            }
+            tileGrid.push(rowArr);
+          }
+
+          // Extract and clip penLines & rotatedPolygons inside selection rectangle
+          const selX = c0 * subSize;
+          const selY = r0 * subSize;
+          const selW = tileCols * subSize;
+          const selH = tileRows * subSize;
+
+          const tileLines = [];
+          for (const line of penLines) {
+            const clipped = clipPolylineToRect(line, selX, selY, selX + selW, selY + selH);
+            for (const piece of clipped) {
+              hasTileContent = true;
+              tileLines.push({
+                color: piece.color,
+                width: piece.width,
+                points: piece.points.map((p) => ({ x: p.x - selX, y: p.y - selY })),
+              });
+            }
+          }
+
+          const tilePolys = [];
+          for (const poly of rotatedPolygons) {
+            const clipped = clipPolygonToRect(poly, selX, selY, selX + selW, selY + selH);
+            if (clipped) {
+              hasTileContent = true;
+              tilePolys.push({
+                color: clipped.color,
+                points: clipped.points.map((p) => ({ x: p.x - selX, y: p.y - selY })),
+              });
+            }
+          }
+
+          if (!hasTileContent) {
+            showToast("محدوده انتخاب‌شده خالی است!");
+            return;
+          }
+
+          pushHistory();
+
+          // Tile across full gridData
+          const nextGrid = createEmptyGrid(subRows, subCols);
+          for (let r = 0; r < subRows; r++) {
+            for (let c = 0; c < subCols; c++) {
+              const cell = tileGrid[r % tileRows][c % tileCols];
+              nextGrid[r][c] = cell ? { ...cell } : null;
+            }
+          }
+          gridData = nextGrid;
+
+          // Tile penLines & rotatedPolygons across entire canvas
+          const nextLines = [];
+          const nextPolys = [];
+          for (let ty = 0; ty < canvas.height; ty += selH) {
+            for (let tx = 0; tx < canvas.width; tx += selW) {
+              for (const tLine of tileLines) {
+                const shifted = {
+                  color: tLine.color,
+                  width: tLine.width,
+                  points: tLine.points.map((p) => ({ x: p.x + tx, y: p.y + ty })),
+                };
+                const bounded = clipPolylineToRect(shifted, 0, 0, canvas.width, canvas.height);
+                nextLines.push(...bounded);
+              }
+              for (const tPoly of tilePolys) {
+                const shiftedPoly = {
+                  color: tPoly.color,
+                  points: tPoly.points.map((p) => ({ x: p.x + tx, y: p.y + ty })),
+                };
+                const boundedPoly = clipPolygonToRect(shiftedPoly, 0, 0, canvas.width, canvas.height);
+                if (boundedPoly) nextPolys.push(boundedPoly);
+              }
+            }
+          }
+          penLines = nextLines;
+          rotatedPolygons = nextPolys;
+
+          selection = null;
+          draw();
+          saveWorkspaceState();
+          showToast("گره با موفقیت در کل بوم تکرار شد.");
+        }
+
+        // Render Pipeline:
+        // 1. White background
+        // 2. Colored cells (gridData)
+        // 3. Pen lines (penLines)
+        // 4. Main grid lines
+        // 5. Sub-grid lines (dashed)
+        // 6. Active selection overlay
+        function draw() {
+          const w = canvas.width;
+          const h = canvas.height;
+          const subSize = getSubSize();
+          const subRows = getSubRows();
+          const subCols = getSubCols();
+
+          ctx.clearRect(0, 0, w, h);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+
+          // 1. Colored Cells
+          for (let r = 0; r < subRows; r++) {
+            for (let c = 0; c < subCols; c++) {
+              const cell = gridData[r][c];
+              if (!cell) continue;
+
+              const x = c * subSize;
+              const y = r * subSize;
+              ctx.fillStyle = cell.color;
+
+              if (cell.type === "square") {
+                ctx.fillRect(x, y, subSize, subSize);
+              } else if (cell.type === "triangle") {
+                ctx.beginPath();
+                if (cell.dir === "tl") {
+                  ctx.moveTo(x, y);
+                  ctx.lineTo(x + subSize, y);
+                  ctx.lineTo(x, y + subSize);
+                } else if (cell.dir === "tr") {
+                  ctx.moveTo(x, y);
+                  ctx.lineTo(x + subSize, y);
+                  ctx.lineTo(x + subSize, y + subSize);
+                } else if (cell.dir === "bl") {
+                  ctx.moveTo(x, y);
+                  ctx.lineTo(x, y + subSize);
+                  ctx.lineTo(x + subSize, y + subSize);
+                } else if (cell.dir === "br") {
+                  ctx.moveTo(x + subSize, y);
+                  ctx.lineTo(x + subSize, y + subSize);
+                  ctx.lineTo(x, y + subSize);
+                }
+                ctx.closePath();
+                ctx.fill();
+              }
+            }
+          }
+
+          // 1B. Rotated Polygons
+          for (const poly of rotatedPolygons) {
+            if (!poly.points || poly.points.length < 3) continue;
+            ctx.fillStyle = poly.color;
+            ctx.beginPath();
+            ctx.moveTo(poly.points[0].x, poly.points[0].y);
+            for (let i = 1; i < poly.points.length; i++) {
+              ctx.lineTo(poly.points[i].x, poly.points[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // 2. Pen Lines
+          for (const line of penLines) {
+            if (!line.points || line.points.length === 0) continue;
+            ctx.save();
+            ctx.strokeStyle = line.color;
+            ctx.lineWidth = line.width;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+            ctx.moveTo(line.points[0].x, line.points[0].y);
+            if (line.points.length === 1) {
+              ctx.lineTo(line.points[0].x + 0.01, line.points[0].y);
+            } else {
+              for (let i = 1; i < line.points.length; i++) {
+                ctx.lineTo(line.points[i].x, line.points[i].y);
+              }
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 3. Main Grid Lines
+          ctx.save();
+          ctx.strokeStyle = "rgba(30, 41, 59, 0.32)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          for (let c = 0; c <= cols; c++) {
+            const px = c === 0 ? 0.5 : c === cols ? w - 0.5 : c * cellSize + 0.5;
+            ctx.moveTo(px, 0);
+            ctx.lineTo(px, h);
+          }
+          for (let r = 0; r <= rows; r++) {
+            const py = r === 0 ? 0.5 : r === rows ? h - 0.5 : r * cellSize + 0.5;
+            ctx.moveTo(0, py);
+            ctx.lineTo(w, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // 4. Sub-Grid Lines (Dashed)
+          ctx.save();
+          ctx.strokeStyle = "rgba(100, 116, 139, 0.25)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          for (let c = 1; c < subCols; c += 2) {
+            const px = c * subSize + 0.5;
+            ctx.moveTo(px, 0);
+            ctx.lineTo(px, h);
+          }
+          for (let r = 1; r < subRows; r += 2) {
+            const py = r * subSize + 0.5;
+            ctx.moveTo(0, py);
+            ctx.lineTo(w, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          if (!hideOverlaysForExport) {
+            // 5. Snap Preview Overlay (while confirm modal is open)
+            if (snapPreviewLine && snapPreviewLine.points.length >= 2) {
+              ctx.save();
+              ctx.strokeStyle = "#10b981";
+              ctx.lineWidth = Math.max(2, snapPreviewLine.width);
+              ctx.lineCap = "round";
+              ctx.setLineDash([6, 4]);
+              ctx.beginPath();
+              ctx.moveTo(snapPreviewLine.points[0].x, snapPreviewLine.points[0].y);
+              ctx.lineTo(snapPreviewLine.points[1].x, snapPreviewLine.points[1].y);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // 6. Selection Overlay
+            if (selection) {
+              const { r0, c0, r1, c1 } = selection;
+              const sx = c0 * subSize;
+              const sy = r0 * subSize;
+              const sw = (c1 - c0 + 1) * subSize;
+              const sh = (r1 - r0 + 1) * subSize;
+
+              ctx.save();
+              ctx.fillStyle = "rgba(59, 130, 246, 0.14)";
+              ctx.fillRect(sx, sy, sw, sh);
+              ctx.strokeStyle = "#2563eb";
+              ctx.lineWidth = 2;
+              ctx.setLineDash([6, 4]);
+              ctx.strokeRect(sx + 1, sy + 1, Math.max(0, sw - 2), Math.max(0, sh - 2));
+              ctx.restore();
+            }
+
+            // 7. Pivot Point Crosshair (only draw placed pivot, plus live hover preview while picking)
+            if (pivotPoint) {
+              const px = pivotPoint.x;
+              const py = pivotPoint.y;
+              ctx.save();
+              ctx.strokeStyle = "#e11d48";
+              ctx.fillStyle = "rgba(225, 29, 72, 0.2)";
+              ctx.lineWidth = 2;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.arc(px, py, 7, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(px - 12, py);
+              ctx.lineTo(px + 12, py);
+              ctx.moveTo(px, py - 12);
+              ctx.lineTo(px, py + 12);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            if (currentTool === "pivot" && !isDraggingPivot && pivotHoverPoint) {
+              const hx = pivotHoverPoint.x;
+              const hy = pivotHoverPoint.y;
+              ctx.save();
+              ctx.strokeStyle = "rgba(225, 29, 72, 0.72)";
+              ctx.fillStyle = "rgba(225, 29, 72, 0.1)";
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(hx - 12, hy);
+              ctx.lineTo(hx + 12, hy);
+              ctx.moveTo(hx, hy - 12);
+              ctx.lineTo(hx, hy + 12);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        }
+
+        // Tool UI Synchronization
+        const TOOL_LABELS = {
+          square: "مربع",
+          triangle: "مثلث",
+          pen: "قلم",
+          select: "انتخاب محدوده",
+          pivot: "تعیین مرکز دوران",
+        };
+
+        function syncSnapUI() {
+          const checked = snapCheckbox.checked;
+          menuSnapToggle.setAttribute("aria-checked", String(checked));
+          menuSnapCheck.textContent = checked ? "✓" : "";
+        }
+
+        function setActiveTool(tool) {
+          currentTool = tool;
+          if (tool !== "pivot") {
+            isDraggingPivot = false;
+            pivotHoverPoint = null;
+          }
+          activeToolLabel.textContent = TOOL_LABELS[tool] || tool;
+          pickPivotBtn.classList.toggle("btn-active", tool === "pivot");
+
+          menuToolItems.forEach((item) => {
+            const isMatch = item.dataset.tool === tool;
+            item.setAttribute("aria-checked", String(isMatch));
+            const checkEl = item.querySelector(".menu-check");
+            if (checkEl) checkEl.textContent = isMatch ? "✓" : "";
+          });
+
+          if (tool === "select") {
+            canvas.style.cursor = "crosshair";
+            toolHint.textContent = "یک کادر روی بوم بکشید و سپس از منوی عملیات هندسی اقدام کنید.";
+          } else if (tool === "pivot") {
+            canvas.style.cursor = "crosshair";
+            toolHint.textContent =
+              "روی نقطه دلخواه در بوم کلیک کنید یا بکشید تا مرکز دوران جابجا شود (کلیک راست یا Esc برای بازگشت).";
+          } else {
+            prevDrawTool = tool;
+            canvas.style.cursor = tool === "pen" ? "crosshair" : "pointer";
+            toolHint.textContent =
+              tool === "pen"
+                ? "برای کشیدن خط، موس را نگه دارید و بکشید."
+                : "برای پاک کردن خانه، روی آن کلیک راست کنید.";
+          }
+
+          triangleDirSection.classList.toggle("tri-disabled", tool !== "triangle");
+          penWidthSection.classList.toggle("tri-disabled", tool !== "pen");
+        }
+
+        // Mouse Event Handlers
+        canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+        canvas.addEventListener("mousedown", (e) => {
+          if (e.button !== 0 && e.button !== 2) return;
+          e.preventDefault();
+
+          const pt = getCanvasPoint(e);
+          const subCell = pointToSubCell(pt.x, pt.y);
+
+          if (currentTool === "pivot") {
+            if (e.button === 2) {
+              setActiveTool(prevDrawTool);
+              draw();
+              return;
+            }
+            isDraggingPivot = true;
+            pivotHoverPoint = null;
+            pivotPoint = getPivotTargetPoint(pt);
+            canvas.style.cursor = "grabbing";
+            updatePivotReadout();
+            draw();
+            return;
+          }
+
+          isDrawing = true;
+          activeButton = e.button;
+
+          if (e.button === 2) {
+            pushHistory();
+            lastSubCell = subCell;
+            applyCellAt(subCell.r, subCell.c, true);
+            draw();
+            return;
+          }
+
+          if (currentTool === "select") {
+            selectionStart = subCell;
+            selection = {
+              r0: subCell.r,
+              c0: subCell.c,
+              r1: subCell.r,
+              c1: subCell.c,
+            };
+            draw();
+            return;
+          }
+
+          pushHistory();
+
+          if (currentTool === "square" || currentTool === "triangle") {
+            lastSubCell = subCell;
+            applyCellAt(subCell.r, subCell.c, false);
+            draw();
+          } else if (currentTool === "pen") {
+            currentPenLine = {
+              points: [pt],
+              color: currentColor,
+              width: penWidth,
+            };
+            penLines.push(currentPenLine);
+            draw();
+          }
+        });
+
+        canvas.addEventListener("mousemove", (e) => {
+          if (currentTool !== "pivot" || isDraggingPivot) return;
+          const pt = getCanvasPoint(e);
+          pivotHoverPoint = getPivotTargetPoint(pt);
+          const nearExisting =
+            pivotPoint && Math.hypot(pt.x - pivotPoint.x, pt.y - pivotPoint.y) <= 12;
+          canvas.style.cursor = nearExisting ? "grab" : "crosshair";
+          draw();
+        });
+
+        canvas.addEventListener("mouseleave", () => {
+          if (pivotHoverPoint) {
+            pivotHoverPoint = null;
+            draw();
+          }
+        });
+
+        window.addEventListener("mousemove", (e) => {
+          if (isDraggingPivot) {
+            const pt = getCanvasPoint(e);
+            pivotPoint = getPivotTargetPoint(pt);
+            updatePivotReadout();
+            draw();
+            return;
+          }
+          if (!isDrawing) return;
+          const pt = getCanvasPoint(e);
+          const subCell = pointToSubCell(pt.x, pt.y);
+
+          if (activeButton === 2) {
+            if (lastSubCell) {
+              applyCellsBetween(lastSubCell, subCell, true);
+            } else {
+              applyCellAt(subCell.r, subCell.c, true);
+            }
+            lastSubCell = subCell;
+            draw();
+            return;
+          }
+
+          if (currentTool === "select" && selectionStart) {
+            selection = {
+              r0: Math.min(selectionStart.r, subCell.r),
+              c0: Math.min(selectionStart.c, subCell.c),
+              r1: Math.max(selectionStart.r, subCell.r),
+              c1: Math.max(selectionStart.c, subCell.c),
+            };
+            draw();
+          } else if (currentTool === "square" || currentTool === "triangle") {
+            if (lastSubCell) {
+              applyCellsBetween(lastSubCell, subCell, false);
+            } else {
+              applyCellAt(subCell.r, subCell.c, false);
+            }
+            lastSubCell = subCell;
+            draw();
+          } else if (currentTool === "pen" && currentPenLine) {
+            const lastPt = currentPenLine.points[currentPenLine.points.length - 1];
+            if (Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y) >= 1.5) {
+              currentPenLine.points.push(pt);
+              draw();
+            }
+          }
+        });
+
+        function closeSnapModal(confirmed) {
+          snapModal.classList.remove("open");
+          snapPreviewLine = null;
+          if (confirmed && autoSnapNoPrompt.checked) {
+            skipSnapPrompt = true;
+          }
+          if (pendingSnapResolve) {
+            const resolve = pendingSnapResolve;
+            pendingSnapResolve = null;
+            resolve(confirmed);
+          }
+          draw();
+        }
+
+        function askSnapConfirmation(lineRef) {
+          const snappedPts = snapLinePoints(lineRef.points);
+          if (skipSnapPrompt) {
+            return Promise.resolve({ confirmed: true, snappedPts });
+          }
+
+          snapPreviewLine = {
+            points: snappedPts,
+            width: lineRef.width,
+          };
+          draw();
+
+          snapModal.classList.add("open");
+          snapConfirmBtn.focus();
+
+          return new Promise((resolve) => {
+            pendingSnapResolve = (confirmed) => resolve({ confirmed, snappedPts });
+          });
+        }
+
+        snapConfirmBtn.addEventListener("click", () => closeSnapModal(true));
+        snapCancelBtn.addEventListener("click", () => closeSnapModal(false));
+        snapModal.addEventListener("click", (e) => {
+          if (e.target === snapModal) closeSnapModal(false);
+        });
+
+        window.addEventListener("mouseup", async () => {
+          if (isDraggingPivot) {
+            isDraggingPivot = false;
+            canvas.style.cursor = currentTool === "pivot" ? "grab" : canvas.style.cursor;
+            if (pivotPoint) {
+              saveWorkspaceState();
+              draw();
+              showToast(`مرکز دوران روی (${Math.round(pivotPoint.x)}, ${Math.round(pivotPoint.y)}) تنظیم شد.`);
+            }
+            return;
+          }
+          if (!isDrawing) return;
+          isDrawing = false;
+          lastSubCell = null;
+
+          if (activeButton === 0 && currentTool === "pen" && currentPenLine) {
+            const lineRef = currentPenLine;
+            currentPenLine = null;
+
+            if (snapCheckbox.checked && lineRef.points.length >= 2) {
+              const first = lineRef.points[0];
+              const last = lineRef.points[lineRef.points.length - 1];
+              if (Math.hypot(last.x - first.x, last.y - first.y) >= 4) {
+                const { confirmed, snappedPts } = await askSnapConfirmation(lineRef);
+                if (confirmed) {
+                  lineRef.points = snappedPts;
+                  draw();
+                }
+              }
+            }
+          } else {
+            currentPenLine = null;
+          }
+
+          selectionStart = null;
+          saveWorkspaceState();
+        });
+
+        // Sidebar Event Listeners
+        [rowsInput, colsInput, cellSizeInput].forEach((inputEl) => {
+          inputEl.addEventListener("change", handleGridResize);
+          inputEl.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") handleGridResize();
+          });
+        });
+
+        function updateColorPreview(hex) {
+          colorPreviewPill.style.backgroundColor = hex;
+          colorPreviewPill.textContent = hex.toUpperCase();
+          const r = parseInt(hex.slice(1, 3), 16);
+          const g = parseInt(hex.slice(3, 5), 16);
+          const b = parseInt(hex.slice(5, 7), 16);
+          const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          colorPreviewPill.style.color = luminance > 0.65 ? "#0f172a" : "#ffffff";
+          colorPreviewPill.style.textShadow =
+            luminance > 0.65 ? "none" : "0 1px 2px rgba(0, 0, 0, 0.55)";
+        }
+
+        colorInput.addEventListener("input", (e) => {
+          currentColor = e.target.value;
+          updateColorPreview(currentColor);
+        });
+
+        // Top Menu Bar Dropdown Handling
+        function closeAllMenus() {
+          menuWrappers.forEach((w) => {
+            w.classList.remove("open");
+            const btn = w.querySelector(".menu-trigger");
+            if (btn) btn.setAttribute("aria-expanded", "false");
+          });
+        }
+
+        function isAnyMenuOpen() {
+          return Array.from(menuWrappers).some((w) => w.classList.contains("open"));
+        }
+
+        menuWrappers.forEach((wrapper) => {
+          const trigger = wrapper.querySelector(".menu-trigger");
+          trigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const wasOpen = wrapper.classList.contains("open");
+            closeAllMenus();
+            if (!wasOpen) {
+              wrapper.classList.add("open");
+              trigger.setAttribute("aria-expanded", "true");
+            }
+          });
+          trigger.addEventListener("mouseenter", () => {
+            if (isAnyMenuOpen() && !wrapper.classList.contains("open")) {
+              closeAllMenus();
+              wrapper.classList.add("open");
+              trigger.setAttribute("aria-expanded", "true");
+            }
+          });
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".menubar-menus")) {
+            closeAllMenus();
+          }
+        });
+
+        menuToolItems.forEach((item) => {
+          item.addEventListener("click", () => {
+            const tool = item.dataset.tool;
+            if (tool !== "select") {
+              selection = null;
+            }
+            setActiveTool(tool);
+            draw();
+            saveWorkspaceState();
+            closeAllMenus();
+          });
+        });
+
+        menuSnapToggle.addEventListener("click", () => {
+          snapCheckbox.checked = !snapCheckbox.checked;
+          if (!snapCheckbox.checked) {
+            skipSnapPrompt = false;
+            autoSnapNoPrompt.checked = false;
+          }
+          syncSnapUI();
+          saveWorkspaceState();
+          closeAllMenus();
+        });
+
+        triangleDirRadios.forEach((radio) => {
+          radio.addEventListener("change", (e) => {
+            if (e.target.checked) {
+              triangleDir = e.target.value;
+              setActiveTool("triangle");
+              saveWorkspaceState();
+            }
+          });
+        });
+
+        penWidthRadios.forEach((radio) => {
+          radio.addEventListener("change", (e) => {
+            if (e.target.checked) {
+              penWidth = Number(e.target.value);
+              setActiveTool("pen");
+              saveWorkspaceState();
+            }
+          });
+        });
+
+        repeatHBtn.addEventListener("click", () => {
+          closeAllMenus();
+          repeatHorizontal();
+        });
+        repeatVBtn.addEventListener("click", () => {
+          closeAllMenus();
+          repeatVertical();
+        });
+        mirrorHBtn.addEventListener("click", () => {
+          closeAllMenus();
+          mirrorHorizontal();
+        });
+        mirrorVBtn.addEventListener("click", () => {
+          closeAllMenus();
+          mirrorVertical();
+        });
+        makeKnotBtn.addEventListener("click", () => {
+          closeAllMenus();
+          makeKnot();
+        });
+        menuRotateRepeatBtn.addEventListener("click", () => {
+          closeAllMenus();
+          rotateRepeat();
+        });
+
+        function resetPivotToCenter() {
+          pivotPoint = null;
+          updatePivotReadout();
+          if (currentTool === "pivot") {
+            setActiveTool(prevDrawTool);
+          }
+          draw();
+          saveWorkspaceState();
+          showToast("مرکز دوران روی مرکز بوم قرار گرفت.");
+        }
+
+        pickPivotBtn.addEventListener("click", () => {
+          if (currentTool === "pivot") {
+            setActiveTool(prevDrawTool);
+          } else {
+            setActiveTool("pivot");
+          }
+          draw();
+        });
+
+        resetPivotBtn.addEventListener("click", resetPivotToCenter);
+        menuResetPivotBtn.addEventListener("click", () => {
+          closeAllMenus();
+          resetPivotToCenter();
+        });
+
+        rotateRepeatBtn.addEventListener("click", rotateRepeat);
+        rotateAngleInput.addEventListener("change", saveWorkspaceState);
+        rotateCountInput.addEventListener("change", saveWorkspaceState);
+
+        function clearAllCanvas() {
+          pushHistory();
+          gridData = createEmptyGrid(getSubRows(), getSubCols());
+          rotatedPolygons = [];
+          penLines = [];
+          selection = null;
+          draw();
+          saveWorkspaceState();
+          showToast("بوم پاک شد.");
+        }
+
+        function saveCanvasPng() {
+          hideOverlaysForExport = true;
+          draw();
+          const dataUrl = canvas.toDataURL("image/png");
+          hideOverlaysForExport = false;
+          draw();
+
+          const link = document.createElement("a");
+          link.download = `pattern-studio-${cols}x${rows}.png`;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast("تصویر PNG ذخیره شد.");
+        }
+
+        undoBtn.addEventListener("click", undo);
+        menuUndoBtn.addEventListener("click", () => {
+          closeAllMenus();
+          undo();
+        });
+
+        clearBtn.addEventListener("click", clearAllCanvas);
+        menuClearBtn.addEventListener("click", () => {
+          closeAllMenus();
+          clearAllCanvas();
+        });
+
+        saveBtn.addEventListener("click", saveCanvasPng);
+        menuSaveBtn.addEventListener("click", () => {
+          closeAllMenus();
+          saveCanvasPng();
+        });
+
+        snapCheckbox.addEventListener("change", () => {
+          if (!snapCheckbox.checked) {
+            skipSnapPrompt = false;
+            autoSnapNoPrompt.checked = false;
+          }
+          syncSnapUI();
+          saveWorkspaceState();
+        });
+
+        // Keyboard shortcuts
+        window.addEventListener("keydown", (e) => {
+          if (snapModal.classList.contains("open")) {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              closeSnapModal(false);
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              closeSnapModal(true);
+            }
+            return;
+          }
+
+          if (e.key === "Escape") {
+            if (isAnyMenuOpen()) {
+              closeAllMenus();
+            } else if (currentTool === "pivot" || currentTool === "select") {
+              setActiveTool(prevDrawTool);
+              draw();
+            }
+            return;
+          }
+
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+            e.preventDefault();
+            undo();
+            return;
+          }
+
+          // Single-key tool shortcuts when not typing in an input
+          if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+            return;
+          }
+          const k = e.key.toLowerCase();
+          if (k === "1") {
+            selection = null;
+            setActiveTool("square");
+            draw();
+          } else if (k === "2") {
+            selection = null;
+            setActiveTool("triangle");
+            draw();
+          } else if (k === "3") {
+            selection = null;
+            setActiveTool("pen");
+            draw();
+          } else if (k === "s") {
+            setActiveTool("select");
+            draw();
+          } else if (k === "p") {
+            setActiveTool("pivot");
+            draw();
+          }
+        });
+
+        // Initial Setup
+        loadWorkspaceState();
+        updatePivotReadout();
+        updateColorPreview(currentColor);
+        syncSnapUI();
+        syncUndoDisabled();
+        updateCanvasDimensions();
+        setActiveTool(currentTool);
+        draw();
+      })();
+    </script>
+  </body>
+</html>
